@@ -1,0 +1,11 @@
+# Copy selected values into ~/.codex/config.toml after reviewing them.
+model = "gpt-5.6"
+model_reasoning_effort = "high"
+personality = "pragmatic"
+
+# Credentials belong in Keychain or another credential store. Reference only the environment
+# variable name here; never place a credential value or credential-bearing URL in this file.
+#
+# [mcp_servers.example]
+# url = "https://example.invalid/mcp"
+# bearer_token_env_var = "EXAMPLE_API_KEY"
