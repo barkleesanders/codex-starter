@@ -109,7 +109,7 @@ if [ -n "$MISSING" ]; then
   echo "$MISSING"
 fi
 ```
-- If any `c.header("Set-Cookie", ...)` lacks `{append: true}`: **BLOCK** — outer middleware will silently overwrite inner cookies (real bug 2026-05-05: aiva_visit clobbered by aiva_cf for ~3h)
+- If any `c.header("Set-Cookie", ...)` lacks `{append: true}`: **BLOCK** — outer middleware will silently overwrite inner cookies (real bug 2026-05-05: app_visit clobbered by app_cf for ~3h)
 - After deploy: `curl -sI -H "Accept: text/html" -A "Mozilla/5.0 Chrome/147" "$DEPLOY_URL/?cb=$(openssl rand -hex 4)" | grep -i set-cookie` — verify ALL expected cookies present (not just one)
 
 **3. SPA Fallback Awareness**:

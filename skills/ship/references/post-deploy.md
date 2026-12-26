@@ -8,7 +8,7 @@ Covers Phase 4.08 (Workers-Cache post-deploy verification), Phase 4.1 (post-depl
 
 **Fires when**: the deployed changeset enables or modifies the wrangler `cache` block (`"cache": { "enabled": … }`). Full pattern: `~/.claude/skills/shared/workers-cache-safety.md`.
 
-**Why**: enabling Workers Cache changes the runtime's request presentation — the cache front-layer hands the Worker `http://` in `request.url` for HTTPS visitors (`cf-visitor` stays `{"scheme":"https"}`). On 2026-07-06 this 301-looped aivaclaims.com sitewide for ~25 min (zone analytics: 301s 0–5/hr → 120 → 439/hr). Triage was slowed by a propagation false-negative: a 3-second post-disable curl said "didn't fix it" and triggered an unnecessary rollback — engage/disengage takes >30s to propagate.
+**Why**: enabling Workers Cache changes the runtime's request presentation — the cache front-layer hands the Worker `http://` in `request.url` for HTTPS visitors (`cf-visitor` stays `{"scheme":"https"}`). On 2026-07-06 this 301-looped example.com sitewide for ~25 min (zone analytics: 301s 0–5/hr → 120 → 439/hr). Triage was slowed by a propagation false-negative: a 3-second post-disable curl said "didn't fix it" and triggered an unnecessary rollback — engage/disengage takes >30s to propagate.
 
 **Protocol**:
 1. **Staged enable** — if the diff changes worker code AND newly enables cache: deploy code with `cache.enabled: false` first, verify healthy, then flip the flag in a second deploy. Never combine an untested code change with the first cache-enable.
@@ -31,7 +31,7 @@ Covers Phase 4.08 (Workers-Cache post-deploy verification), Phase 4.1 (post-depl
    curl -s -o /dev/null "https://<domain>/?tailprobe=$(date +%s)"; sleep 9
    grep -oE '"url": "https?://[^"]*tailprobe[^"]*"' /tmp/tail.json
    ```
-   `http://` for an HTTPS probe = the scheme-presentation class → fix the middleware with the cf-visitor pattern (`visitorIsHttps()`, reference: AIVA `src/worker/middleware/securityHeaders.ts`), never `url.protocol`.
+   `http://` for an HTTPS probe = the scheme-presentation class → fix the middleware with the cf-visitor pattern (`visitorIsHttps()`, reference: the app `src/worker/middleware/securityHeaders.ts`), never `url.protocol`.
 5. Re-enable only after the fix is deployed and step 2–3 pass clean.
 
 ---
@@ -44,7 +44,7 @@ Covers Phase 4.08 (Workers-Cache post-deploy verification), Phase 4.1 (post-depl
 pre-deploy asset hashes produces a perfect impersonation of a broken deploy: the SPA fallback serves
 `index.html` for the vanished `.js`, the browser refuses HTML as a module script, React never mounts, and
 you see only the SEO fallback text. A long-lived tab or a service worker makes this near-certain — even
-when driven live via fcdp/ccb. **The origin, not the tab, is the source of truth.**
+when driven live via the browser CLI. **The origin, not the tab, is the source of truth.**
 
 Run this BEFORE any rollback, revert, or redeploy:
 
@@ -71,33 +71,33 @@ Also, before calling any post-deploy curl a failure:
 - `ERR_BLOCKED_BY_CLIENT` in the console is an **ad blocker in the profile**, not your code.
 
 Full pattern: `~/.claude/skills/debug/references/csp-cache-patterns.md` #28. Reference incident
-(2026-07-10, AIVA): the debug browser tab (the old seeded-profile clone, since REMOVED 2026-07-14 —
-fcdp replaced it) showed the MIME error and an unmounted SPA while the origin served the new bundle
+(2026-07-10, the app): the debug browser tab (the old seeded-profile clone, since REMOVED 2026-07-14 —
+the browser CLI replaced it) showed the MIME error and an unmounted SPA while the origin served the new bundle
 correctly and the deployed chunk contained the fix. Concluding from the tab would have rolled back a
 correct deploy.
 
 
 **Purpose**: Verify production deployment serves correct content after deploy.
 
-**Multi-signal battery (fast first pass):** run `~/.claude/skills/ship/tools/fleet-verify.sh <name> <url>` (or `--list <file>` for a whole fleet) — one line per URL with HTTP status · Cache-Control · cf-cache-status · HSTS · CSP · rendered-DOM literal count · static h1 count · og:image · security.txt status. Grep the output for `FAIL:` markers (non-200 or a rendered `undefined`/`NaN`/`[object Object]`/`Invalid Date`). Two caveats baked into the tool: (1) its cache-buster joins `?`/`&` safely so a bare URL never becomes `/&x=…` (the 2026-07-06 false-404 sweep bug); (2) its h1 count is STATIC and includes inert `<template>` content — a `>1` is a "confirm with a live-DOM `querySelectorAll('h1').length`" flag, not an automatic fail (xbox-nxe: static 5, runtime 1). Then proceed to the content-specific checks below.
+**Multi-signal battery (fast first pass):** run `~/.claude/skills/ship/tools/fleet-verify.sh <name> <url>` (or `--list <file>` for a whole fleet) — one line per URL with HTTP status · Cache-Control · cf-cache-status · HSTS · CSP · rendered-DOM literal count · static h1 count · og:image · security.txt status. Grep the output for `FAIL:` markers (non-200 or a rendered `undefined`/`NaN`/`[object Object]`/`Invalid Date`). Two caveats baked into the tool: (1) its cache-buster joins `?`/`&` safely so a bare URL never becomes `/&x=…` (the 2026-07-06 false-404 sweep bug); (2) its h1 count is STATIC and includes inert `<template>` content — a `>1` is a "confirm with a live-DOM `querySelectorAll('h1').length`" flag, not an automatic fail (one site: static 5, runtime 1). Then proceed to the content-specific checks below.
 
-### Part 0: fcdp Live Screenshot (if available)
+### Part 0: Browser CLI Live Screenshot (if available)
 
-After deploy, take a screenshot of the live production site to visually verify. Use **`fcdp`**
-(`~/tools/fcdp/fcdp`) for this — it drives the user's REAL Default-profile Chrome directly, so
+After deploy, take a screenshot of the live production site to visually verify. Use **your browser-automation CLI**
+(`<browser-cli>`) for this — it drives the user's REAL Default-profile Chrome directly, so
 public pages AND pages needing the user's real login (authed dashboard, admin) both work with
 no re-login needed.
 
 ```bash
-FCDP=~/tools/fcdp/fcdp
-$FCDP open "$DEPLOY_URL" 2>/dev/null   # opens/selects a tab and reloads to pick up the new deploy
+BROWSER_CLI='<browser-cli>'
+"$BROWSER_CLI" open "$DEPLOY_URL" 2>/dev/null   # opens/selects a tab and reloads to pick up the new deploy
 sleep 3
-$FCDP shot /tmp/screenshot.png 2>/dev/null
+"$BROWSER_CLI" shot /tmp/screenshot.png 2>/dev/null
 echo "Screenshot saved to /tmp/screenshot.png — verify visually"
 ```
 
-If the fcdp bridge is warm, this gives instant visual verification with no popups. If it's not
-available (`bridge socket not found` — `launchctl kickstart -k gui/$(id -u)/com.barklee.fcdp-bridge`),
+If the browser CLI bridge is warm, this gives instant visual verification with no popups. If it's not
+available (`bridge socket not found` — `launchctl kickstart -k gui/$(id -u)/com.example.browser-bridge`),
 skip to curl checks.
 
 ### Part A: HTML Meta Tag Checks (curl)
@@ -125,7 +125,7 @@ printf "%s" "$HTML" | grep -oP '(og|twitter):image" content="\K[^"]+'
 agent-browser open "https://www.opengraph.xyz"
 sleep 2
 agent-browser snapshot -i -c
-agent-browser fill "@eN" "https://aivaclaims.com"
+agent-browser fill "@eN" "https://example.com"
 agent-browser press Enter
 sleep 5
 agent-browser screenshot --path /tmp/og-preview-twitter.png
@@ -133,12 +133,12 @@ agent-browser scroll down 500
 agent-browser screenshot --path /tmp/og-preview-full.png
 
 # Also screenshot direct OG image
-agent-browser open "https://aivaclaims.com/images/og-social-card.png?v=20260306"
+agent-browser open "https://example.com/images/og-social-card.png?v=20260306"
 sleep 2
 agent-browser screenshot --path /tmp/og-image-direct.png
 
 # Trigger Twitter re-scrape
-agent-browser open "https://x.com/intent/tweet?text=https://aivaclaims.com"
+agent-browser open "https://x.com/intent/tweet?text=https://example.com"
 sleep 3
 ```
 
@@ -151,7 +151,7 @@ sleep 3
 # Download Twitter's cached card image
 curl -s -o /tmp/twitter-cached.jpg "https://pbs.twimg.com/card_img/XXXXX/XXXXX?format=jpg&name=medium"
 # Download what our server actually serves
-curl -s -H "User-Agent: Twitterbot/1.0" -o /tmp/served.png "$(curl -s -H 'User-Agent: Twitterbot/1.0' https://aivaclaims.com/ | grep -oP 'twitter:image" content="\K[^"]+')"
+curl -s -H "User-Agent: Twitterbot/1.0" -o /tmp/served.png "$(curl -s -H 'User-Agent: Twitterbot/1.0' https://example.com/ | grep -oP 'twitter:image" content="\K[^"]+')"
 # Compare: if different = cache issue (add ?v=), if same = image file needs updating
 ```
 
@@ -164,7 +164,7 @@ curl -s -H "User-Agent: Twitterbot/1.0" -o /tmp/served.png "$(curl -s -H 'User-A
 ### Production Integration Tests (replaces CI `test-production` job)
 ```bash
 # Run the same integration tests the CI ran against live production
-timeout 60 TEST_BASE_URL=https://aivaclaims.com npx vitest run tests/worker-integration.test.ts 2>&1
+timeout 60 TEST_BASE_URL=https://example.com npx vitest run tests/worker-integration.test.ts 2>&1
 pkill -f vitest 2>/dev/null
 # If fails: WARN (already deployed) — flag for investigation, do not auto-rollback
 ```
@@ -228,7 +228,7 @@ curl -s "https://clerk.${ROOT_DOMAIN}/v1/environment" -o /dev/null -w "frontend-
 
 | Provider | Dev fingerprint to grep | Prod fingerprint expected |
 |---|---|---|
-| Clerk | `pk_test_*`, `*.clerk.accounts.dev`, instance slug like `prime-rhino-99` | `pk_live_*`, `clerk.<root>` |
+| Clerk | `pk_test_*`, `*.clerk.accounts.dev`, instance slug like `<old-instance-slug>` | `pk_live_*`, `clerk.<root>` |
 | Auth0 | `<tenant>-dev.<region>.auth0.com` | `<tenant>.<region>.auth0.com` or `auth.<root>` |
 | Supabase | project ref ending `-dev`, `localhost:54321` | live project ref + `<ref>.supabase.co` |
 | Firebase | demo-* projectId, `localhost:9099` | real projectId, `<project>.firebaseapp.com` |
@@ -244,7 +244,7 @@ Run this BEFORE Phase 4 deploy to find any checkout that would re-clobber:
 git worktree list
 
 # 2. Machine-wide hunt for the dev fingerprint (replace pattern per provider)
-DEV_FP='pk_test_cHJpbWUtcmhpbm8'   # change for non-Clerk projects
+DEV_FP='pk_test_<DEV_FINGERPRINT>'   # change for non-Clerk projects
 find ~ -maxdepth 6 -name "App.tsx" -path "*react-app*" 2>/dev/null \
   | xargs grep -l "$DEV_FP" 2>/dev/null
 # Also sweep already-built dist artifacts (someone may deploy them without rebuilding)
@@ -291,7 +291,7 @@ fi
 ```
 
 > ⚠️ **A version-id mismatch is NOT evidence of a clobber, and on its own must never
-> justify a rollback.** Verified on aivaclaims 2026-08-03: `wrangler deploy` printed
+> justify a rollback.** Verified on the app 2026-08-03: `wrangler deploy` printed
 > `Current Version ID: b0e60e43` (21:23:05Z) and **29 s later** `587279b3` (21:23:34Z)
 > became the live version. The step-3 comparison therefore reports a clobber on a
 > completely normal, successful deploy. Versions land in pairs/triples with irregular
@@ -325,7 +325,7 @@ Expect the live chunk's **hash to differ** from your local build even when the d
 yours: a rebuild that changes one chunk's content hash cascades into every importer,
 because the import specifier is part of the importing file's bytes. Diff the two and
 confirm the only differences are sibling-chunk filenames — if the application code is
-identical, it is your build. On aivaclaims the live and local admin chunks were both
+identical, it is your build. On the app the live and local admin chunks were both
 100,283 B and differed solely in `index-BqvIB0ze.js` vs `index-CybPCm53.js` and
 `jszip.min-CjCcE8IK.js` vs `jszip.min-DHek5_FY.js`.
 
@@ -372,7 +372,7 @@ the key is written only on a success branch (`if (result.ok) await kv.put(...)`)
 its absence during a known-bad upstream state is the CORRECT behavior, not a bug.
 Establish that the precondition holds before you read.
 
-Reference incident (2026-08-03, AIVA GV-rotation): `gv_rotated_at` read `404`
+Reference incident (2026-08-03, a token rotation): `token_rotated_at` read `404`
 twice post-deploy and the agent began reasoning about why rotation "didn't
 return ok". It had succeeded at `22:40:59.844Z`; KV simply had not propagated. A
 polling monitor produced the truth. Pattern #32's "KV reads lag" line existed and
@@ -390,7 +390,7 @@ curl -s -H "X-Auth-Email: $CFE" -H "X-Auth-Key: $CFK" \
 
 **Real incident (2026-04-30):** Three separate `wrangler deploy` runs from concurrent shells/agents on the same machine overwrote each other within 30 seconds. The deploy log said "success" each time, but the live bundle ship-tested against the wrong version twice in a row before being caught.
 
-**Real incident (2026-08-03, AIVA — the one that proved this gate was dead):** several unexplained versions
+**Real incident (2026-08-03, the app — the one that proved this gate was dead):** several unexplained versions
 appeared minutes apart during a ship. Because the guard above silently passed, the drift was invisible; the
 agent then saw a blank admin page **in a long-lived browser tab**, concluded production was down, and ran
 `wrangler rollback`. *The rollback is what actually broke production* — it pinned the worker to an old
@@ -461,22 +461,22 @@ Launch 3 Agent tools in parallel (single message):
 
 ---
 
-## Phase 4.25: AIVA / Cloudflare Live Artifact Verification
+## Phase 4.25: the app / Cloudflare Live Artifact Verification
 
-**Trigger**: Run for AIVA and any Cloudflare Worker/static-assets site where auth, CSP, env bindings, or generated assets changed.
+**Trigger**: Run for the app and any Cloudflare Worker/static-assets site where auth, CSP, env bindings, or generated assets changed.
 
 **Execution**:
 ```bash
-PROD_URL="https://aivaclaims.com"
+PROD_URL="https://example.com"
 
 # HTML must be freshly fetched and contain no retired auth-provider fingerprint.
 curl -sS "${PROD_URL}/?ship_cb=$(date +%s)" > /tmp/ship-live.html
-rg -i 'clerk\.[a-z0-9.-]+|clerk-js|@clerk/|prime-rhino-99|\.clerk\.accounts\.dev|pk_(live|test)|sk_test' /tmp/ship-live.html && echo "BLOCK: retired auth fingerprint in live HTML"
+rg -i 'clerk\.[a-z0-9.-]+|clerk-js|@clerk/|old-instance-00|\.clerk\.accounts\.dev|pk_(live|test)|sk_test' /tmp/ship-live.html && echo "BLOCK: retired auth fingerprint in live HTML"
 
 # CSP must not retain stale dev origins.
 curl -sSI "${PROD_URL}/?ship_cb=$(date +%s)" > /tmp/ship-live.headers
 rg -i 'content-security-policy|cf-ray|cf-cache-status' /tmp/ship-live.headers
-rg -i 'clerk\.[a-z0-9.-]+|clerk-js|@clerk/|prime-rhino-99|\.clerk\.accounts\.dev|pk_(live|test)|sk_test' /tmp/ship-live.headers && echo "BLOCK: retired auth fingerprint in live headers"
+rg -i 'clerk\.[a-z0-9.-]+|clerk-js|@clerk/|old-instance-00|\.clerk\.accounts\.dev|pk_(live|test)|sk_test' /tmp/ship-live.headers && echo "BLOCK: retired auth fingerprint in live headers"
 
 # First-party Better Auth must be alive and distinguish invalid credentials.
 curl -sS -o /dev/null -w '%{http_code}\n' "${PROD_URL}/api/auth/ok"
@@ -489,7 +489,7 @@ npm run test:integration:prod
 ```
 
 **Decision logic**:
-- BLOCK if AIVA live HTML or CSP contains any Clerk host/key/SDK/JWKS fingerprint; absence of `clerk.aivaclaims.com` is expected
+- BLOCK if the app live HTML or CSP contains any Clerk host/key/SDK/JWKS fingerprint; absence of `clerk.example.com` is expected
 - BLOCK if `/api/auth/ok` is not 200 or wrong-password sign-in is not 401
 - BLOCK if a sensitive Worker binding is still a plaintext var instead of `secret_text`
 - BLOCK if production integration fails
@@ -624,14 +624,14 @@ Next steps: /carmack lighthouse 100  (loads lighthouse-optimization.md playbook)
    - Verify no broken images (alt text visible instead of image)
 ```
 
-**Using fcdp (preferred — uses the live, real-profile session)**:
+**Using the browser CLI (preferred — uses the live, real-profile session)**:
 ```bash
-FCDP=~/tools/fcdp/fcdp
-$FCDP open "$DEPLOY_URL"
+BROWSER_CLI='<browser-cli>'
+"$BROWSER_CLI" open "$DEPLOY_URL"
 sleep 3
 
 # Desktop screenshot
-$FCDP shot /tmp/screenshot.png
+"$BROWSER_CLI" shot /tmp/screenshot.png
 # Read the screenshot to check for visual issues
 
 # For mobile: use agent-browser with viewport setting

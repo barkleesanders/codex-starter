@@ -169,7 +169,7 @@ fi
 - **If README config-sync fails: BLOCK Phase 4 deployments** (same as 3.5)
 
 ### Why
-2026-05-10: User shipped multi-city `/case` route, Socrata-primary lookup,
+2026-05-10: User shipped multi-tenant `/case` route, open-data-primary lookup,
 "View ticket →" button redesign, and visual map filters across 3 separate
 `/ship` runs without the public README mentioning any of them. The
 GitHub Action `auto-readme.yml` only triggers on a fixed file allowlist, and
@@ -278,14 +278,14 @@ npx wrangler whoami 2>&1 | head -5
 
 **🔑 PRIMARY AUTH METHOD (this account): Global API Key**
 
-For barkleesanders@gmail.com (account `370916317cb5ba9f1162c8e420fa86b4`), the persistent auth is the **Cloudflare Global API Key** stored at `~/.cloudflared/cf-global-api-key.json`. It is exported automatically by `~/.zshrc` as `CLOUDFLARE_API_KEY` + `CLOUDFLARE_EMAIL` and has FULL account permissions (Workers, Pages, DNS, KV, D1, R2, Zone — everything). This bypasses per-token permission gaps.
+For user@example.com (account `<account-id>`), the persistent auth is the **Cloudflare Global API Key** stored at `~/.cloudflared/cf-global-api-key.json`. It is exported automatically by `~/.zshrc` as `CLOUDFLARE_API_KEY` + `CLOUDFLARE_EMAIL` and has FULL account permissions (Workers, Pages, DNS, KV, D1, R2, Zone — everything). This bypasses per-token permission gaps.
 
-This is the source of truth — DO NOT prompt the user for `wrangler login` if `wrangler whoami` already shows "Global API Key, associated with the email barkleesanders@gmail.com". Just deploy.
+This is the source of truth — DO NOT prompt the user for `wrangler login` if `wrangler whoami` already shows "Global API Key, associated with the email user@example.com". Just deploy.
 
 ```bash
 # If wrangler whoami fails in a non-interactive shell, source zshrc env vars manually:
 export CLOUDFLARE_API_KEY="$(python3 -c 'import json;print(json.load(open("$HOME/.cloudflared/cf-global-api-key.json"))["global_api_key"])')"
-export CLOUDFLARE_EMAIL="barkleesanders@gmail.com"
+export CLOUDFLARE_EMAIL="user@example.com"
 unset CLOUDFLARE_API_TOKEN  # narrower-scope tokens override the global key — unset them
 ```
 
@@ -325,7 +325,7 @@ retains recent deployment history):
 [ -f scripts/record-deploy.sh ] && bash scripts/record-deploy.sh   # appends deploy-log.jsonl + registers a GitHub Deployment
 ```
 If you deployed via `npm run deploy`/`deploy:prod`/`deploy:skip-tests`, this is
-already chained in — skip. Reference: AIVA-Frontend `DEPLOYS.md` (born from the
+already chained in — skip. Reference: your-app `DEPLOYS.md` (born from the
 2026-07-05 intake outage whose start date was unrecoverable). A repo without the
 hook should add one (git-tracked `deploy-log.jsonl` line: sha, ts, worker version, actor).
 

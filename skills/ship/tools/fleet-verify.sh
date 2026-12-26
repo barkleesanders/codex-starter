@@ -16,7 +16,7 @@
 #  - Param join: appends ?x= or &x= correctly so a bare URL never becomes /&x=…
 #    (tool-error-recovery #29). Cache-buster is opt-in via $FV_BUST=1.
 #  - The h1 count is STATIC (curl+grep) and INCLUDES inert <template> content —
-#    it can over-count vs the live a11y DOM (xbox-nxe: static 5, runtime 1).
+#    it can over-count vs the live a11y DOM (one site: static 5, runtime 1).
 #    Treat >1 as "confirm with a live-DOM querySelectorAll", NOT an automatic fail.
 set -uo pipefail
 

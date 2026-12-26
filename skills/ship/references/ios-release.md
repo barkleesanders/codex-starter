@@ -40,15 +40,15 @@ Hard rules:
   "/ship to TestFlight", "ship and submit to the App Store"), that counts as
   the answer — don't re-ask.
 
-## 4.7.1 — Capacitor OTA publish (web-class; the AIVA pattern)
+## 4.7.1 — Capacitor OTA publish (web-class; the app pattern)
 
 **Web first, then app, one build.** The same `dist/client` the web deploy
 shipped gets zipped and published to the self-hosted capgo-updater backend.
 
-For AIVA this is automatic: `./ship.sh` already runs
+For the app this is automatic: `./ship.sh` already runs
 `scripts/publish-ota-bundle.sh` after `wrangler deploy` (zip → R2
 `app-bundles/` → KV `app_updates:channel:production` → cache-busted live
-verify). Project doc: `~/AIVA-Frontend/docs/mobile-ota.md`.
+verify). Project doc: `~/your-app/docs/mobile-ota.md`.
 
 Gates (BLOCKING):
 - The publisher's git-diff guard REFUSES the OTA push if native-affecting
@@ -119,7 +119,7 @@ Gates (BLOCKING):
    review, ~<24h) — treat it as an outward submission needing user consent.
    Internal groups: no review, but testers must be ASC team members (≤100).
 5b. **Listing prep via API (no web UI needed for most of it)** — verified
-   2026-06-12, AIVA: version metadata via `asc localizations update`
+   2026-06-12, the app: version metadata via `asc localizations update`
    (description/keywords/urls/promo); subtitle + privacyPolicyUrl via
    `asc metadata pull` → edit `app-info/<locale>.json` → `asc metadata push`;
    categories via raw PATCH `/v1/appInfos/<id>` relationships; age rating via
@@ -131,7 +131,7 @@ Gates (BLOCKING):
    `${local-id}` placeholder ids, not territory codes (409 otherwise);
    review details via POST `/v1/appStoreReviewDetails` — `contactPhone` is
    REQUIRED (never fabricate; get from user). Mint API JWTs with openssl
-   only (ES256) — see `~/AIVA-Frontend/scripts/asc-prep.sh` (`status` audit
+   only (ES256) — see `~/your-app/scripts/asc-prep.sh` (`status` audit
    + guarded `submit`). Universal apps (`TARGETED_DEVICE_FAMILY = "1,2"`)
    REQUIRE 13" iPad screenshots (2064×2752). App Privacy nutrition labels
    + EU DSA trader status have NO public API — ASC web UI only.
@@ -187,7 +187,7 @@ rows.
   not distribution.
 - BLOCK native release without bumping MARKETING_VERSION (duplicate build
   numbers are rejected at upload).
-- Auth ground truth: asc key R7RQM8U3QY + issuer in `~/.asc/config.json`;
+- Auth ground truth: asc key <key-id> + issuer in `~/.asc/config.json`;
   Clerk origin changes via the pre-authenticated `clerk` CLI (`clerk doctor`
   first — never ask for sk_live). Least-privilege on Clerk
   `allowed_origins`: only origins for platforms that exist.
