@@ -30,6 +30,10 @@ blocks unless party ownership is explicit; a sensitive-data template must keep i
 shared link disabled. After any template update, verify the disabled template URL
 and a fresh unique signer path because existing submissions cache field state.
 
+## New project: ship against its plan
+
+The first production deploy of a new project needs a `PLAN.md` that passes `python3 -I -B ~/.agents/skills/start-project/scripts/plan_gate.py check PLAN.md`; with none, stop and run the `start-project` skill. Run every `Gate:` command in it, re-read the MUST craft standards, and report each success measure as baseline then now.
+
 ## UX-DOWNGRADE GUARD (BEFORE PHASE 1)
 
 If the changeset being shipped introduces a UX downgrade in a third-party integration — a new handoff URL, a new redirect to an external form, a new "user must click through to finish on another site" path — **STOP and load `~/.Codex/skills/shared/upstream-protocol-investigation.md` first.**

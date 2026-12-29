@@ -5,6 +5,10 @@ description: Convert a raw task request into a filled build brief, create a conc
 
 # /makegoal - Parallel Goals For A Task
 
+## New project: plan first
+
+A brief that starts a new project carries `Plan: PLAN.md` from the `start-project` skill (checked with `python3 -I -B ~/.agents/skills/start-project/scripts/plan_gate.py check PLAN.md`), or says `Project-Phase: plan`.
+
 ## Overview
 
 Turn a raw task into an actionable build brief and run the work through a goal-first, parallelizable workflow. Use this skill to define done, divide the task into independent subgoals, dispatch or emulate parallel work where available, and synthesize the final result.

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "skill_count": 84,
+  "skill_count": 85,
   "agent_count": 33,
-  "file_count": 361,
+  "file_count": 363,
   "files": [
     ".gitignore",
     "AGENTS.md",
@@ -352,6 +352,8 @@
     "skills/social-content/references/post-templates.md",
     "skills/social-content/references/reverse-engineering.md",
     "skills/social-content/references/short-form-video.md",
+    "skills/start-project/SKILL.md",
+    "skills/start-project/scripts/plan_gate.py",
     "skills/taskmaster/SKILL.md",
     "skills/taskmaster/hooks/check-completion.sh",
     "skills/token-usage/SKILL.md",

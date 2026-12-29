@@ -7,6 +7,10 @@ configuration, and privacy gates. It intentionally excludes personal workflows, 
 benefit or medical workflows, credentials, sessions, memories, browser state, and machine-local
 configuration.
 
+## New projects
+
+[`start-project`](skills/start-project/SKILL.md) plans a new project before it is built: researched craft standards, success measures with a baseline, spiked assumptions, blind spots and gates, in a `PLAN.md` that [`plan_gate.py`](skills/start-project/scripts/plan_gate.py) checks.
+
 ## Install
 
 ```bash
