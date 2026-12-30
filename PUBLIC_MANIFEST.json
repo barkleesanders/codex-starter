@@ -2,7 +2,7 @@
   "schema_version": 1,
   "skill_count": 85,
   "agent_count": 33,
-  "file_count": 363,
+  "file_count": 364,
   "files": [
     ".gitignore",
     "AGENTS.md",
@@ -366,6 +366,7 @@
     "skills/visualise/references/client-implementation.md",
     "skills/visualise/references/components.md",
     "skills/visualise/references/design-system.md",
-    "skills/visualise/references/diagrams.md"
+    "skills/visualise/references/diagrams.md",
+    "tests/test-install.sh"
   ]
 }

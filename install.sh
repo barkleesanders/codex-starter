@@ -19,19 +19,36 @@ for argument in "$@"; do
   esac
 done
 
+AGENTS_DESTINATION="$CODEX_HOME_DIR/agents"
+SKILLS_DESTINATION="$AGENTS_HOME_DIR/skills"
+
+# Check every destination before writing anything, so a conflict never leaves
+# a half-finished install behind.
+if [ "$FORCE" != true ]; then
+  conflicts=()
+  for destination in "$AGENTS_DESTINATION" "$SKILLS_DESTINATION"; do
+    if [ -e "$destination" ] || [ -L "$destination" ]; then
+      conflicts+=("$destination")
+    fi
+  done
+  if [ "${#conflicts[@]}" -gt 0 ]; then
+    printf 'Refusing to overwrite existing paths; nothing was installed. Rerun with --force after reviewing them:\n' >&2
+    for destination in "${conflicts[@]}"; do
+      printf '  %s\n' "$destination" >&2
+    done
+    exit 1
+  fi
+fi
+
 copy_tree() {
   local source="$1" destination="$2"
-  if [ -e "$destination" ] && [ "$FORCE" != true ]; then
-    printf 'Refusing to overwrite %s; rerun with --force after reviewing it.\n' "$destination" >&2
-    return 1
-  fi
   mkdir -p "$destination"
   rsync -a "$source/" "$destination/"
 }
 
 mkdir -p "$CODEX_HOME_DIR" "$AGENTS_HOME_DIR"
-copy_tree "$ROOT/agents" "$CODEX_HOME_DIR/agents"
-copy_tree "$ROOT/skills" "$AGENTS_HOME_DIR/skills"
+copy_tree "$ROOT/agents" "$AGENTS_DESTINATION"
+copy_tree "$ROOT/skills" "$SKILLS_DESTINATION"
 
 if [ ! -f "$CODEX_HOME_DIR/config.toml" ]; then
   cp "$ROOT/config/config.toml.example" "$CODEX_HOME_DIR/config.toml"
